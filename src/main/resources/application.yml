@@ -3,9 +3,7 @@ spring:
     name: stagepass-backend
   profiles:
     active: dev
-
-
-config:
+  config:
   import: optional:file:.env[.properties]
 
   datasource:
@@ -32,15 +30,31 @@ config:
     redis:
       host: ${REDIS_HOST:localhost}
       port: 6379
+    web:
+      pageable:
+        max-page-size: 50
 
 server:
   port: 8080
 
-  app:
-    cors:
-      allowed-origins: ${CORS_ORIGINS:http://localhost:3000}
-    hold:
-      ttl: 10m
+app:
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:3000}
+  hold:
+    ttl: 10m
+  fees:
+    per-ticket: 150.0
+  orders:
+    expire-grace: 5m
+  dev-user-email: customer@stagepass.dev
+  payhere:
+    mode: ${PAYHERE_MODE:SANDBOX}
+    merchant-id: ${PAYHERE_MERCHANT_ID:1234450}
+    merchant-secret: ${PAYHERE_MERCHANT_SECRET:MjAzNjY0NjAyOTIxMjYzODMzNzUxMjU4NzM4MDc3Mjc4NDI3ODc0NQ==}
+    checkout-url: https://sandbox.payhere.lk/pay/checkout
+    notify-url: ${PAYHERE_NOTIFY_URL:https://pacific-cartoon-numerous.ngrok-free.dev/api/payments/payhere/notify}
+    frontend-url: ${FRONTEND_URL:http://localhost:3000}
+
 
 springdoc:
   swagger-ui:

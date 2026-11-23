@@ -3,7 +3,9 @@ package com.kavindu.stagepass.event.repository;
 import com.kavindu.stagepass.entity.Enums.ShowSeatStatus;
 import com.kavindu.stagepass.entity.ShowSeats;
 import io.lettuce.core.dynamic.annotation.Param;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
@@ -57,5 +59,10 @@ public interface ShowSeatRepository extends JpaRepository<ShowSeats,Long> {
             where ss.id in :ids
             """)
     List<ShowSeats> findWithDetailsByIdIn(@Param("ids") Collection<Long> ids);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select ss from ShowSeats ss where ss.id in :ids order by ss.id")
+    List<ShowSeats> lockByIdIn(@Param("ids") Collection<Long> ids);
 }
+
 

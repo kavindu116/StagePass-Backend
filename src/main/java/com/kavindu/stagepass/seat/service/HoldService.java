@@ -15,6 +15,7 @@ import com.kavindu.stagepass.seat.dto.HoldResponse;
 import com.kavindu.stagepass.seat.dto.HoldResponse.HeldSeat;
 import com.kavindu.stagepass.seat.hold.HoldProperties;
 import com.kavindu.stagepass.seat.hold.SeatHoldStore;
+import com.kavindu.stagepass.seat.live.SeatEventPublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,7 @@ public class HoldService {
     private final ShowSeatRepository showSeatRepository;
     private final SeatHoldStore holdStore;
     private final HoldProperties holdProperties;
+    private final SeatEventPublisher seatEvents;
 
     public HoldResponse hold(HoldRequest request) {
         List<Long> seatIds = request.seatIds().stream().distinct().sorted().toList();
@@ -84,6 +86,7 @@ public class HoldService {
         }
 
         log.info("Hold {} created: show={} seats={}", holdId, show.getId(), seatIds);
+        seatEvents.held(show.getId(), seatIds);   // other browsers see these seats turn grey
         return toResponse(holdId, show, event, seats, Instant.now().plus(holdProperties.ttl()));
     }
 
@@ -102,8 +105,9 @@ public class HoldService {
     /** Idempotent: releasing an expired or unknown hold is not an error. */
     public void release(String holdId) {
         holdStore.find(holdId).ifPresent(hold -> {
-            long released = holdStore.release(hold);
-            log.info("Hold {} released ({} seats)", holdId, released);
+            List<Long> released = holdStore.release(hold);
+            log.info("Hold {} released: seats={}", holdId, released);
+            seatEvents.released(hold.showId(), released);   // only seats that were really ours
         });
     }
 

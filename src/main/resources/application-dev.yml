@@ -1,8 +1,13 @@
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/seed
+    out-of-order: true
 
 logging:
   level:
     org.hibernate.SQL: debug
     org.hibernate.orm.jdbc.bind: trace
+
+app:
+  payhere:
+    mode:${PAYHERE_MODE:SIMULATOR}

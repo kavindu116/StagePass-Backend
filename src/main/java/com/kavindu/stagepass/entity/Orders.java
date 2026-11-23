@@ -75,6 +75,9 @@ public class Orders {
     @Column(name = "idempotency_key", unique = true, length = 64)
     private String idempotencyKey;
 
+    @Column(name = "hold_id", unique = true, length = 36)
+    private String holdId;
+
     @Column(name = "hold_expires_at", nullable = false)
     private Instant holdExpiresAt;
 
