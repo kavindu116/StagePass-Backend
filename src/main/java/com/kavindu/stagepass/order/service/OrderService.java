@@ -19,7 +19,8 @@ import com.kavindu.stagepass.order.repository.OrderItemRepository;
 import com.kavindu.stagepass.order.repository.OrderRepository;
 import com.kavindu.stagepass.order.repository.TicketRepository;
 import com.kavindu.stagepass.seat.hold.SeatHoldStore;
-import com.kavindu.stagepass.user.CurrentUser;
+import com.kavindu.stagepass.auth.AuthUser;
+import com.kavindu.stagepass.common.exception.ConflictException;
 import com.kavindu.stagepass.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,7 +55,6 @@ public class OrderService {
     private final ShowSeatRepository showSeatRepository;
     private final UserRepository userRepository;
     private final SeatHoldStore holdStore;
-    private final CurrentUser currentUser;
 
     @Value("${app.fees.per-ticket:150.00}")
     private BigDecimal feePerTicket;
@@ -65,16 +65,16 @@ public class OrderService {
      *  - same hold (two tabs) -> same order back; the DB's UNIQUE(hold_id) is the final guard
      */
     @Transactional
-    public OrderResponse createOrder(CreateOrderRequest request, String idempotencyKey) {
+    public OrderResponse createOrder(CreateOrderRequest request, String idempotencyKey, Long userId) {
         if (idempotencyKey != null) {
             Optional<Orders> previous = orderRepository.findByIdempotencyKey(idempotencyKey);
             if (previous.isPresent()) {
-                return toResponse(previous.get());
+                return toResponse(ownedBy(previous.get(), userId));
             }
         }
         Optional<Orders> forHold = orderRepository.findByHoldId(request.holdId());
         if (forHold.isPresent()) {
-            return toResponse(forHold.get());
+            return toResponse(ownedBy(forHold.get(), userId));
         }
 
         SeatHoldStore.Hold hold = holdStore.find(request.holdId()).orElseThrow(HoldExpiredException::new);
@@ -98,7 +98,7 @@ public class OrderService {
 
         Orders order = orderRepository.save(Orders.builder()
                 .publicRef(newPublicRef())
-                .user(userRepository.getReferenceById(currentUser.id()))
+                .user(userRepository.getReferenceById(userId))
                 .show(show)
                 .subtotal(subtotal)
                 .serviceFee(fee)
@@ -131,16 +131,33 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public OrderResponse getOrder(String orderRef) {
-        Orders order = orderRepository.findByPublicRef(orderRef)
+    public OrderResponse getOrder(String orderRef, AuthUser viewer) {
+        return toResponse(findVisible(orderRef, viewer));
+    }
+
+    /**
+     * The order, if this user may see it. Someone else's order is reported as "not found" (404),
+     * not "forbidden" (403), so order refs can't be probed to learn which ones exist.
+     */
+    @Transactional(readOnly = true)
+    public Orders findVisible(String orderRef, AuthUser viewer) {
+        return orderRepository.findByPublicRef(orderRef)
+                .filter(o -> viewer.canAccessOrderOf(o.getUser().getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Order", orderRef));
-        return toResponse(order);
+    }
+
+    /** A retried request (same Idempotency-Key / same hold) must come from the same user. */
+    private static Orders ownedBy(Orders order, Long userId) {
+        if (!order.getUser().getId().equals(userId)) {
+            throw new ConflictException("This seat hold already belongs to another order");
+        }
+        return order;
     }
 
     /** "My Tickets": confirmed (and refunded) orders of the current user. */
     @Transactional(readOnly = true)
-    public List<MyOrderResponse> myOrders() {
-        List<Orders> orders = orderRepository.findByUserAndStatusIn(currentUser.id(),
+    public List<MyOrderResponse> myOrders(Long userId) {
+        List<Orders> orders = orderRepository.findByUserAndStatusIn(userId,
                 List.of(OrderStatus.CONFIRMED, OrderStatus.REFUNDED));
         if (orders.isEmpty()) {
             return List.of();

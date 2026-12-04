@@ -11,3 +11,6 @@ logging:
 app:
   payhere:
     mode:${PAYHERE_MODE:SIMULATOR}
+  tickets:
+    # Dev-only key so the app starts without setup. Production MUST set TICKET_SIGNING_SECRET.
+    signing-secret: ${TICKET_SIGNING_SECRET:0NSSjcH8C6J+mkC5crgTgvZrlBqYknHW7B7xkQ7Nc+X1r1iYFD0yAJ6sSevFQSn9}

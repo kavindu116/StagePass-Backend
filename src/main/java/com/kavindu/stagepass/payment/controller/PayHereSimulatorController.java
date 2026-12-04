@@ -1,5 +1,8 @@
 package com.kavindu.stagepass.payment.controller;
 
+import com.kavindu.stagepass.auth.AuthUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import com.kavindu.stagepass.common.exception.ResourceNotFoundException;
 import com.kavindu.stagepass.order.dto.OrderResponse;
 import com.kavindu.stagepass.order.service.OrderService;
@@ -51,11 +54,12 @@ public class PayHereSimulatorController {
 
     @PostMapping("/simulate")
     @Operation(summary = "Simulate PayHere calling notify_url for an order (SUCCESS / FAILED / CANCELLED)")
-    public SimulateResponse simulate(@Valid @RequestBody SimulateRequest request) {
+    public SimulateResponse simulate(@Valid @RequestBody SimulateRequest request, @AuthenticationPrincipal Jwt jwt) {
+        AuthUser me = AuthUser.from(jwt);
         if (payHere.mode() != PayHereProperties.Mode.SIMULATOR) {
             throw new ResourceNotFoundException("Endpoint", "/api/dev/payhere/simulate");
         }
-        OrderResponse order = orderService.getOrder(request.orderRef());
+        OrderResponse order = orderService.getOrder(request.orderRef(), me);
 
         String status = switch (request.outcome()) {
             case SUCCESS -> PayHereNotification.SUCCESS;
@@ -77,6 +81,6 @@ public class PayHereSimulatorController {
         form.add("card_no", "************4242");
 
         WebhookResult result = paymentService.handlePayHereNotification(PayHereNotification.from(form));
-        return new SimulateResponse(result, orderService.getOrder(request.orderRef()));
+        return new SimulateResponse(result, orderService.getOrder(request.orderRef(), me));
     }
 }

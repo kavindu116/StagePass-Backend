@@ -21,17 +21,18 @@
     <properties>
         <java.version>17</java.version>
         <jjwt.version>0.12.6</jjwt.version>
+        <zxing.version>3.5.4</zxing.version>
+        <pdfbox.version>2.0.35</pdfbox.version>
         <springdoc.version>3.1.1</springdoc.version>
     </properties>
 
     <dependencies>
-        <!-- 1. Web (Spring Boot 4 name for the old spring-boot-starter-web) -->
+        <!--  1. Web (Spring Boot 4 name for the old spring-boot-starter-web)  -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
-
-        <!-- 2. JPA + PostgreSQL -->
+        <!--  2. JPA + PostgreSQL  -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -41,8 +42,7 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
-
-        <!-- 3. Flyway: in Boot 4 the starter brings the auto-configuration (flyway-core alone won't run migrations) -->
+        <!--  3. Flyway: in Boot 4 the starter brings the auto-configuration (flyway-core alone won't run migrations)  -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
@@ -51,18 +51,22 @@
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
-
-        <!-- 4. Redis (seat holds: SET NX EX 600) -->
+        <!--  4. Redis (seat holds: SET NX EX 600)  -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
-
-        <!-- 5. Security + JWT -->
+        <!--  5. Security + JWT  -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!--  Validates "Authorization: Bearer <JWT>" on every request (Spring's own JWT support, Nimbus)  -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
+        <!--  jjwt: signs the ticket QR tokens  -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
@@ -80,34 +84,54 @@
             <version>${jjwt.version}</version>
             <scope>runtime</scope>
         </dependency>
-
-        <!-- 6. Validation -->
+        <!--  6. Validation  -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
-
-        <!-- 7. Health / metrics (/actuator/health for Docker + deploy) -->
+        <!--  7. Health / metrics (/actuator/health for Docker + deploy)  -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
-
-        <!-- 8. Swagger UI — springdoc 3.x is the line for Spring Boot 4 (not managed by Boot, so it needs a version) -->
+        <!--  8. Swagger UI — springdoc 3.x is the line for Spring Boot 4 (not managed by Boot, so it needs a version)  -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
         </dependency>
-
-        <!-- 9. Lombok -->
+        <!--  9. Messaging: Kafka (outbox relay -> topic -> consumers) + email  -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <!--  10. Tickets: QR codes (ZXing) + PDF (PDFBox). Not managed by Boot, so they need versions  -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>${zxing.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>${zxing.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
+        </dependency>
+        <!--  11. Lombok  -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
-
-        <!-- 10. Testing -->
+        <!--  12. Testing  -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -134,13 +158,17 @@
             <artifactId>testcontainers-postgresql</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-kafka</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!--  @ServiceConnection: Spring Boot wires the test containers into the app automatically  -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-testcontainers</artifactId>
             <scope>test</scope>
         </dependency>
-
     </dependencies>
 
     <build>

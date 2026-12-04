@@ -35,10 +35,17 @@ public class OutboxEvents {
     @Column(name = "payload", nullable = false)
     private Map<String, Object> payload;
 
+    @Builder.Default
+    @Column(name = "attempts", nullable = false)
+    private Integer attempts = 0;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name = "published_at")
     private Instant publishedAt;
+
+    @Column(name = "last_error", length = 500)
+    private String lastError;
 }
