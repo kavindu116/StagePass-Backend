@@ -46,7 +46,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // public
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
-                                "/api/auth/refresh", "/api/auth/logout").permitAll()
+                                "/api/auth/google", "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/events", "/api/events/**",
                                 "/api/shows/*/seats", "/api/shows/*/seats/stream").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/payments/payhere/notify").permitAll()  // PayHere server; md5sig-checked

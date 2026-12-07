@@ -14,6 +14,8 @@ import com.kavindu.stagepass.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,7 @@ public class AuthService {
     private final AccessTokenService accessTokens;
     private final RefreshTokenService refreshTokens;
     private final LoginAttemptLimiter limiter;
+    private final GoogleIdTokenVerifier google;
 
     /** Hash of a random string: lets "unknown email" take as long as "wrong password" (no timing leak). */
     private String dummyHash;
@@ -76,6 +79,53 @@ public class AuthService {
         return tokensFor(user, refreshTokens.startSession(user, userAgent));
     }
 
+    /**
+     * "Continue with Google". Finds the account by Google's sub; else links an existing account with the
+     * same (Google-verified) email; else creates a new customer account. No password involved.
+     */
+    @Transactional
+    public AuthResponse googleLogin(String credential, String userAgent) {
+        if (!google.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Google sign-in isn't configured on this server");
+        }
+        GoogleIdTokenVerifier.GoogleUser g = google.verify(credential);
+        String email = normalize(g.email());
+
+        User user = users.findByProviderId(g.sub())
+                .or(() -> users.findByEmailIgnoreCase(email).map(existing -> {
+                    // Safe to link: Google has verified this person owns the email address
+                    existing.setProviderId(g.sub());
+                    existing.setEmailVerified(true);
+                    log.info("Linked Google sign-in to existing account {}", existing.getId());
+                    return existing;
+                }))
+                .orElseGet(() -> {
+                    User created = users.save(User.builder()
+                            .email(email)
+                            .fullName(g.name() == null || g.name().isBlank() ? email.substring(0, email.indexOf('@')) : g.name())
+                            .role(UserRole.CUSTOMER)
+                            .authProvider(AuthProvider.GOOGLE)
+                            .providerId(g.sub())
+                            .emailVerified(true)
+                            .build());
+                    log.info("New Google account {}", created.getId());
+                    return created;
+                });
+
+        if (!user.isEnabled()) {
+            throw new AuthenticationFailedException("This account is disabled");
+        }
+        return tokensFor(user, refreshTokens.startSession(user, userAgent));
+    }
+
+    /** New session for the same user - used after a password change revoked all the old ones. */
+    @Transactional
+    public AuthResponse newSession(Long userId, String userAgent) {
+        User user = users.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", String.valueOf(userId)));
+        return tokensFor(user, refreshTokens.startSession(user, userAgent));
+    }
+
     @Transactional(noRollbackFor = {AuthenticationFailedException.class, ConflictException.class})
     public AuthResponse refresh(String refreshToken, String userAgent) {
         RefreshTokenService.Rotated rotated = refreshTokens.rotate(refreshToken, userAgent);
@@ -85,12 +135,6 @@ public class AuthService {
     @Transactional
     public void logout(String refreshToken) {
         refreshTokens.revoke(refreshToken);
-    }
-
-    @Transactional(readOnly = true)
-    public UserResponse me(Long userId) {
-        return users.findById(userId).map(UserResponse::of)
-                .orElseThrow(() -> new ResourceNotFoundException("User", String.valueOf(userId)));
     }
 
     private AuthResponse tokensFor(User user, RefreshTokenService.Issued refresh) {

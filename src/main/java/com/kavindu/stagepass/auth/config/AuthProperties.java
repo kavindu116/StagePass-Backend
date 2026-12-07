@@ -13,6 +13,7 @@ public record AuthProperties(
         @DefaultValue("30d") Duration refreshTokenTtl,
         @DefaultValue("10s") Duration refreshReuseGrace,
         @DefaultValue("5") int loginMaxFailures,
-        @DefaultValue("15m") Duration loginFailureWindow
+        @DefaultValue("15m") Duration loginFailureWindow,
+        String googleClientId
 ) {
 }

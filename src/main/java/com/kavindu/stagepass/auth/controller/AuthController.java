@@ -1,11 +1,10 @@
 package com.kavindu.stagepass.auth.controller;
 
-import com.kavindu.stagepass.auth.AuthUser;
 import com.kavindu.stagepass.auth.dto.AuthResponse;
+import com.kavindu.stagepass.auth.dto.GoogleLoginRequest;
 import com.kavindu.stagepass.auth.dto.LoginRequest;
 import com.kavindu.stagepass.auth.dto.RefreshRequest;
 import com.kavindu.stagepass.auth.dto.RegisterRequest;
-import com.kavindu.stagepass.auth.dto.UserResponse;
 import com.kavindu.stagepass.auth.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,9 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -45,6 +41,13 @@ public class AuthController {
         return authService.login(request, userAgent);
     }
 
+    @PostMapping("/auth/google")
+    @Operation(summary = "Sign in (or sign up) with a Google ID token from the Google button")
+    public AuthResponse google(@Valid @RequestBody GoogleLoginRequest request,
+                               @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent) {
+        return authService.googleLogin(request.credential(), userAgent);
+    }
+
     @PostMapping("/auth/refresh")
     @Operation(summary = "Swap a refresh token for a new access + refresh token (the old one stops working)")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest request,
@@ -57,11 +60,5 @@ public class AuthController {
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
         authService.logout(request.refreshToken());
         return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/me")
-    @Operation(summary = "The signed-in user")
-    public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
-        return authService.me(AuthUser.from(jwt).id());
     }
 }

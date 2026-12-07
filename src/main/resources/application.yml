@@ -99,11 +99,13 @@ app:
     refresh-reuse-grace: 10s       # two tabs refreshing at the same moment is not an attack
     login-max-failures: 5          # per email, then 429 until the window passes
     login-failure-window: 15m
-
+    # OAuth client ID from Google Cloud Console (Credentials -> OAuth client ID -> Web application).
+    # Not a secret, but must match the one the frontend uses. Empty = Google sign-in switched off.
+    google-client-id: ${GOOGLE_CLIENT_ID:252110773738-pgcjar6f09fuvtllqqcon17dk0hiq6j2.apps.googleusercontent.com}
   tickets:
     # HMAC key that signs every ticket QR (HS256, at least 32 characters). Keep it secret: anyone
     # holding it can mint valid tickets. Generate one with:  openssl rand -base64 48
-    signing-secret: ${TICKET_SIGNING_SECRET:}
+    signing-secret: ${TICKET_SIGNING_SECRET:9cFzr6amA74U3yjLOO+YVRiUAALEq72mo9POrzB5zBaLwUUY+VTrrg5d4X0VUhKh}
   mail:
     from: ${MAIL_FROM:skavindulakshan675@gmail.com}
 
